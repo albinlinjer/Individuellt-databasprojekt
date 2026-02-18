@@ -8,31 +8,34 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Individuellt_databasprojekt.EFServices
 {
-    
-        public class StudentService
+
+    public class StudentService
+    {
+
+        public static void ShowAllStudents()
         {
-            private readonly AlmersContext _context;
-
-            public StudentService(AlmersContext context)
+            using (var context = new AlmersContext())
             {
-                _context = context;
-            }
-
-            public void ShowAllStudents()
-            {
-                var students = _context.Students
+                var students = context.Students
                     .Include(s => s.Class)
+                    .OrderBy(s => s.LastName)
                     .ToList();
 
                 Console.WriteLine("\n--- Alla elever ---\n");
 
+                if (!students.Any())
+                {
+                    Console.WriteLine("Inga elever hittades.");
+                    return;
+                }
+
                 foreach (var s in students)
                 {
-                    Console.WriteLine(
-                        $"{s.FirstName} {s.LastName} | Personnummer: {s.PersonalNumber} | Klass: {s.Class.ClassName}"
-                    );
+                    Console.WriteLine($"{s.FirstName} {s.LastName} – Klass: {s.Class?.ClassName}");
                 }
             }
         }
+    }
 }
+
 

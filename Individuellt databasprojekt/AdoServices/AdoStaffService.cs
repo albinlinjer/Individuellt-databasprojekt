@@ -1,222 +1,267 @@
-﻿using System;
+﻿using Individuellt_databasprojekt.Models;
 using Microsoft.Data.SqlClient;
+using System;
 
 namespace Individuellt_databasprojekt.AdoServices
 {
     public class AdoStaffService
     {
-        private readonly string _connectionString =
+        // Anslutningssträng till SQL Server
+        private static readonly string _connectionString =
             "Server=.;Database=Almers;Trusted_Connection=True;TrustServerCertificate=True";
 
-        // Personalöversikt
-        public void ShowStaffOverview()
+        //Visar personalöversikt
+        //public static void ShowStaffOverview()
+        //{
+        //    using (var conn = new SqlConnection(_connectionString))
+        //    {
+
+        //        conn.Open();
+
+        //        // Enkel SQL-fråga som hämtar personal + roll + avdelning
+        //        string query = @"
+        //        SELECT 
+        //            s.FirstName,
+        //            s.LastName,
+        //            r.RoleName,
+        //            d.DepartmentName
+        //        FROM Staff s
+        //        JOIN Role r ON s.RoleID = r.RoleID
+        //        JOIN Department d ON s.DepartmentID = d.DepartmentID;
+        //    ";
+
+        //        using var cmd = new SqlCommand(query, conn);
+        //        using var reader = cmd.ExecuteReader();
+
+        //        Console.WriteLine("\n--- Personalöversikt ---\n");
+
+        //        // Skriver ut varje rad från databasen
+        //        while (reader.Read())
+        //        {
+        //            Console.WriteLine(
+        //                $"{reader["FirstName"]} {reader["LastName"]} | " +
+        //                $"{reader["RoleName"]} | " +
+        //                $"{reader["DepartmentName"]}"
+        //            );
+        //        }
+        //    }
+
+        //}
+
+        public static void ShowAllStaff()
         {
-            using var conn = new SqlConnection(_connectionString);
-            conn.Open();
 
-            string query = @"
-                SELECT 
-                    s.FirstName,
-                    s.LastName,
-                    r.RoleName,
-                    d.DepartmentName,
-                    DATEDIFF(YEAR, s.HireDate, GETDATE()) AS YearsWorked
-                FROM Staff s
-                JOIN Role r ON s.RoleID = r.RoleID
-                JOIN Department d ON s.DepartmentID = d.DepartmentID;
-            ";
-
-            using var cmd = new SqlCommand(query, conn);
-            using var reader = cmd.ExecuteReader();
 
             Console.WriteLine("\n--- Personalöversikt ---\n");
-
-            while (reader.Read())
+            using (var conn = new SqlConnection(_connectionString))
             {
-                Console.WriteLine(
-                    $"{reader["FirstName"]} {reader["LastName"]} | " +
-                    $"{reader["RoleName"]} | " +
-                    $"{reader["DepartmentName"]} | " +
-                    $"{reader["YearsWorked"]} år"
-                );
+                conn.Open();
+
+                var query = @"
+                SELECT 
+                        s.FirstName, 
+                        s.LastName, 
+                        d.DepartmentName, 
+                        r.RoleName 
+                    FROM Staff s 
+                    JOIN Department d ON s.DepartmentID = d.DepartmentID 
+                    JOIN Role r ON s.RoleID = r.RoleID 
+                    ORDER BY s.LastName; 
+                ";
+
+                using (var command = new SqlCommand(query, conn))
+                {
+
+                    using (var reader = command.ExecuteReader())
+                    {
+                        if (!reader.HasRows)
+                        {
+                            Console.WriteLine("Ingen personal hittades.");
+                            return;
+                        }
+
+                        while (reader.Read())
+                        {
+                            Console.WriteLine($"{reader["FirstName"]} {reader["LastName"]} – {reader["RoleName"]} ({reader["DepartmentName"]})");
+                        }
+                    }
+                }
             }
         }
 
-        // Lägg till ny personal
-        public void AddNewStaff()
+        // Lägger till ny personal
+        public static void AddNewStaff()
         {
-            Console.Write("Förnamn: ");
-            string? first = Console.ReadLine();
+            using (var conn = new SqlConnection(_connectionString))
+            {
+                Console.WriteLine("\n--- Lägg till ny personal ---\n");
 
-            Console.Write("Efternamn: ");
-            string? last = Console.ReadLine();
+                // Tar in enkel input från användaren
+                Console.Write("Förnamn: ");
+                string? first = Console.ReadLine();
 
-            Console.Write("Personnummer: ");
-            string? pnr = Console.ReadLine();
+                Console.Write("Efternamn: ");
+                string? last = Console.ReadLine();
 
-            Console.Write("RollID: ");
-            int roleId = int.Parse(Console.ReadLine() ?? "0");
+                Console.Write("Personnummer: ");
+                string? pnr = Console.ReadLine();
 
-            Console.Write("AvdelningID: ");
-            int depId = int.Parse(Console.ReadLine() ?? "0");
+                Console.Write("RollID: ");
+                int roleId = int.Parse(Console.ReadLine() ?? "0");
 
-            Console.Write("Lön: ");
-            int salary = int.Parse(Console.ReadLine() ?? "0");
+                Console.Write("AvdelningID: ");
+                int depId = int.Parse(Console.ReadLine() ?? "0");
 
-            Console.Write("Anställningsdatum (YYYY-MM-DD): ");
-            string? hireDate = Console.ReadLine();
+                conn.Open();
 
-            using var conn = new SqlConnection(_connectionString);
-            conn.Open();
+                // Enkel INSERT-sats
+                string insert = @"
+                INSERT INTO Staff (FirstName, LastName, PersonalNumber, RoleID, DepartmentID)
+                VALUES (@FirstName, @LastName, @PNR, @RoleID, @DepID);
+                ";
 
-            string insert = @"
-                INSERT INTO Staff (FirstName, LastName, PersonalNumber, RoleID, DepartmentID, Salary, HireDate)
-                VALUES (@FirstName, @LastName, @PNR, @RoleID, @DepID, @Salary, @HireDate);
-            ";
+                using var cmd = new SqlCommand(insert, conn);
 
-            using var cmd = new SqlCommand(insert, conn);
+                // Skickar in parametrar till SQL
+                cmd.Parameters.AddWithValue("@FirstName", first ?? (object)DBNull.Value);
+                cmd.Parameters.AddWithValue("@LastName", last ?? (object)DBNull.Value);
+                cmd.Parameters.AddWithValue("@PNR", pnr ?? (object)DBNull.Value);
+                cmd.Parameters.AddWithValue("@RoleID", roleId);
+                cmd.Parameters.AddWithValue("@DepID", depId);
 
-            cmd.Parameters.AddWithValue("@FirstName", first ?? (object)DBNull.Value);
-            cmd.Parameters.AddWithValue("@LastName", last ?? (object)DBNull.Value);
-            cmd.Parameters.AddWithValue("@PNR", pnr ?? (object)DBNull.Value);
-            cmd.Parameters.AddWithValue("@RoleID", roleId);
-            cmd.Parameters.AddWithValue("@DepID", depId);
-            cmd.Parameters.AddWithValue("@Salary", salary);
-            cmd.Parameters.AddWithValue("@HireDate", hireDate ?? (object)DBNull.Value);
+                cmd.ExecuteNonQuery();
 
-            cmd.ExecuteNonQuery();
-
-            Console.WriteLine("\nNy personal sparad!");
+                Console.WriteLine("\nNy personal sparad!");
+            }
         }
 
-        // Alla betyg för en elev
-        public void ShowStudentGrades()
+        // Visar alla betyg för en elev
+        public static void ShowStudentGrades()
         {
             Console.Write("Ange elevens Id: ");
             int studentId = int.Parse(Console.ReadLine() ?? "0");
 
-            using var conn = new SqlConnection(_connectionString);
-            conn.Open();
-
-            string query = @"
-                SELECT 
-                    st.FirstName,
-                    st.LastName,
-                    sub.SubjectName,
-                    g.GradeValue,
-                    g.GradeDate,
-                    t.FirstName AS TeacherFirstName,
-                    t.LastName AS TeacherLastName
-                FROM Grade g
-                JOIN Student st ON g.StudentID = st.StudentID
-                JOIN Subject sub ON g.SubjectID = sub.SubjectID
-                JOIN Staff t ON g.TeacherID = t.StaffID
-                WHERE st.StudentID = @StudentID;
-            ";
-
-            using var cmd = new SqlCommand(query, conn);
-            cmd.Parameters.AddWithValue("@StudentID", studentId);
-
-            using var reader = cmd.ExecuteReader();
-
-            Console.WriteLine("\n--- Elevens betyg ---\n");
-
-            while (reader.Read())
+            using (var conn = new SqlConnection(_connectionString))
             {
-                Console.WriteLine(
-                    $"{reader["FirstName"]} {reader["LastName"]} | " +
-                    $"{reader["SubjectName"]} | Betyg: {reader["GradeValue"]} | " +
-                    $"Lärare: {reader["TeacherFirstName"]} {reader["TeacherLastName"]} | " +
-                    $"Datum: {((DateTime)reader["GradeDate"]).ToShortDateString()}"
-                );
+                conn.Open();
+
+                // Enkel SELECT med JOINs
+                string query = @"
+                SELECT 
+                        st.FirstName,
+                        st.LastName,
+                        sub.SubjectName,
+                        g.GradeValue,
+                        g.GradeDate,
+                        t.FirstName AS TeacherFirstName,
+                        t.LastName AS TeacherLastName
+                    FROM Grade g
+                    JOIN Student st ON g.StudentID = st.StudentID
+                    JOIN Subject sub ON g.SubjectID = sub.SubjectID
+                    JOIN Staff t ON g.TeacherID = t.StaffID
+                    WHERE st.StudentID = @StudentID;
+                ";
+
+                using (var cmd = new SqlCommand(query, conn))
+                {
+                    cmd.Parameters.AddWithValue("@StudentID", studentId);
+
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        Console.WriteLine("\n--- Elevens betyg ---\n");
+
+                        if (!reader.HasRows)
+                        {
+                            Console.WriteLine("Inget betyg hittades för denna elev."); return;
+                        }
+
+                        // Skriver ut varje betyg
+                        while (reader.Read())
+                        {
+                            Console.WriteLine(
+                                $"{reader["FirstName"]} {reader["LastName"]} | " +
+                                $"{reader["SubjectName"]} | Betyg: {reader["GradeValue"]} | " +
+                                $"Lärare: {reader["TeacherFirstName"]} {reader["TeacherLastName"]} | " +
+                                $"Datum: {((DateTime)reader["GradeDate"]).ToShortDateString()}"
+                            );
+                        }
+                    }
+                }
             }
         }
 
         // Lön per avdelning
-        public void ShowSalaryPerDepartment()
+        public static void ShowSalaryPerDepartment()
         {
-            using var conn = new SqlConnection(_connectionString);
-            conn.Open();
-
-            string query = @"
-                SELECT 
-                    d.DepartmentName,
-                    SUM(s.Salary) AS TotalSalary
-                FROM Staff s
-                JOIN Department d ON s.DepartmentID = d.DepartmentID
-                GROUP BY d.DepartmentName;
-            ";
-
-            using var cmd = new SqlCommand(query, conn);
-            using var reader = cmd.ExecuteReader();
-
-            Console.WriteLine("\n--- Lön per avdelning ---\n");
-
-            while (reader.Read())
+            using (var conn = new SqlConnection(_connectionString))
             {
-                Console.WriteLine(
-                    $"{reader["DepartmentName"]}: {reader["TotalSalary"]} kr / månad"
-                );
+                conn.Open();
+
+                string query = @"
+                SELECT 
+                   d.DepartmentName,
+                   SUM(s.Salary) AS TotalSalary
+                   FROM Staff s
+                   JOIN Department d ON s.DepartmentID = d.DepartmentID
+                   GROUP BY d.DepartmentName;
+                ";
+
+                using (var cmd = new SqlCommand(query, conn))
+                {
+                    using (var reader = cmd.ExecuteReader())
+                    {
+
+
+                        Console.WriteLine("\n--- Lön per avdelning ---\n");
+
+                        while (reader.Read())
+                        {
+                            Console.WriteLine(
+                                $"{reader["DepartmentName"]}: {reader["TotalSalary"]} kr / månad"
+                            );
+                        }
+                    }
+                }
             }
         }
 
         // Medellön per avdelning
-        public void ShowAverageSalaryPerDepartment()
+        public static void ShowAverageSalaryPerDepartment()
         {
-            using var conn = new SqlConnection(_connectionString);
-            conn.Open();
+            using (var conn = new SqlConnection(_connectionString))
+            {
+                conn.Open();
 
-            string query = @"
+                string query = @"
                 SELECT 
                     d.DepartmentName,
                     AVG(CAST(s.Salary AS DECIMAL(18,2))) AS AvgSalary
-                FROM Staff s
-                JOIN Department d ON s.DepartmentID = d.DepartmentID
-                GROUP BY d.DepartmentName;
-            ";
+                    FROM Staff s
+                    JOIN Department d ON s.DepartmentID = d.DepartmentID
+                    GROUP BY d.DepartmentName;
+                ";
 
-            using var cmd = new SqlCommand(query, conn);
-            using var reader = cmd.ExecuteReader();
+                using (var cmd = new SqlCommand(query, conn))
+                {
 
-            Console.WriteLine("\n--- Medellön per avdelning ---\n");
+                    using (var reader = cmd.ExecuteReader())
+                    {
 
-            while (reader.Read())
-            {
-                Console.WriteLine(
-                    $"{reader["DepartmentName"]}: {reader["AvgSalary"]} kr"
-                );
+                        Console.WriteLine("\n--- Medellön per avdelning ---\n");
+
+                        while (reader.Read())
+                        {
+                            string department = reader["DepartmentName"].ToString()!;
+                            decimal avgSalary = Convert.ToDecimal(reader["AvgSalary"]);
+                            Console.WriteLine($"{"DepartmentName"}: {avgSalary.ToString("F2")} kr");
+                        }
+                    }
+                }
             }
         }
 
-        // Stored Procedure: elevinfo
-        public void ShowStudentInfoByStoredProcedure()
-        {
-            Console.Write("Ange elevens Id: ");
-            int studentId = int.Parse(Console.ReadLine() ?? "0");
-
-            using var conn = new SqlConnection(_connectionString);
-            conn.Open();
-
-            using var cmd = new SqlCommand("GetStudentInfo", conn);
-            cmd.CommandType = System.Data.CommandType.StoredProcedure;
-            cmd.Parameters.AddWithValue("@StudentID", studentId);
-
-            using var reader = cmd.ExecuteReader();
-
-            Console.WriteLine("\n--- Elevinfo (Stored Procedure) ---\n");
-
-            while (reader.Read())
-            {
-                Console.WriteLine(
-                    $"Namn: {reader["FirstName"]} {reader["LastName"]} | " +
-                    $"Personnummer: {reader["PersonalNumber"]} | " +
-                    $"Klass: {reader["ClassName"]}"
-                );
-            }
-        }
-
-        // Sätt betyg med Transaction
-        public void SetGradeWithTransaction()
+        // Sätter betyg
+        public static void SetGradeWithTransaction()
         {
             Console.Write("ElevID: ");
             int studentId = int.Parse(Console.ReadLine() ?? "0");
@@ -227,38 +272,94 @@ namespace Individuellt_databasprojekt.AdoServices
             Console.Write("LärarID: ");
             int teacherId = int.Parse(Console.ReadLine() ?? "0");
 
-            Console.Write("Betyg (t.ex A-F): ");
-            string? gradeValue = Console.ReadLine();
+            string? gradeValue;
 
-            using var conn = new SqlConnection(_connectionString);
-            conn.Open();
-
-            using var transaction = conn.BeginTransaction();
-
-            try
+            while (true)
             {
-                string insert = @"
-                    INSERT INTO Grade (StudentID, SubjectID, TeacherID, GradeValue, GradeDate)
-                    VALUES (@StudentID, @SubjectID, @TeacherID, @GradeValue, GETDATE());
-                ";
+                Console.Write("Betyg (A-F): ");
+                gradeValue = Console.ReadLine()?.ToUpper();
 
-                using var cmd = new SqlCommand(insert, conn, transaction);
+                if (gradeValue is "A" or "B" or "C" or "D" or "E" or "F")
+                    break;
 
-                cmd.Parameters.AddWithValue("@StudentID", studentId);
-                cmd.Parameters.AddWithValue("@SubjectID", subjectId);
-                cmd.Parameters.AddWithValue("@TeacherID", teacherId);
-                cmd.Parameters.AddWithValue("@GradeValue", gradeValue ?? (object)DBNull.Value);
-
-                cmd.ExecuteNonQuery();
-
-                transaction.Commit();
-                Console.WriteLine("\nBetyg sparat med transaction!");
+                Console.WriteLine("Ogiltigt val, försök igen.\n");
             }
-            catch (Exception ex)
+
+            using (var conn = new SqlConnection(_connectionString))
             {
-                Console.WriteLine($"Fel inträffade: {ex.Message}");
-                transaction.Rollback();
-                Console.WriteLine("Transaction rullades tillbaka.");
+                conn.Open();
+
+                using (var transaction = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        string insert = @"
+                                INSERT INTO Grade (StudentID, SubjectID, TeacherID, GradeValue, GradeDate)
+                                VALUES (@StudentID, @SubjectID, @TeacherID, @GradeValue, GETDATE());
+                            ";
+
+                        using (var cmd = new SqlCommand(insert, conn, transaction))
+                        {
+
+
+                            cmd.Parameters.AddWithValue("@StudentID", studentId);
+                            cmd.Parameters.AddWithValue("@SubjectID", subjectId);
+                            cmd.Parameters.AddWithValue("@TeacherID", teacherId);
+                            cmd.Parameters.AddWithValue("@GradeValue", gradeValue);
+
+                            cmd.ExecuteNonQuery();
+
+                            transaction.Commit();
+                            Console.WriteLine("\nBetyg sparat!");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Fel inträffade: {ex.Message}");
+                        transaction.Rollback();
+                        Console.WriteLine("Transaction rullades tillbaka.");
+                    }
+                }
+            }
+        }
+
+        // Visar elevinformation
+        public static void ShowStudentInfoByStoredProcedure()
+        {
+
+            Console.Write("Ange elevens Id: ");
+            int studentId = int.Parse(Console.ReadLine() ?? "0");
+
+            using (var conn = new SqlConnection(_connectionString))
+            {
+                conn.Open();
+
+                using (var cmd = new SqlCommand("GetStudentInfo", conn))
+                {
+
+                    cmd.CommandType = System.Data.CommandType.StoredProcedure;
+                    cmd.Parameters.AddWithValue("@StudentID", studentId);
+
+                    using (var reader = cmd.ExecuteReader())
+                    {
+                        Console.WriteLine("\n--- Elevinfo ---\n");
+
+                        if (!reader.HasRows)
+                        {
+                            Console.WriteLine("Ingen elev hittades med detta ID.");
+                            return;
+                        }
+
+                        while (reader.Read())
+                        {
+                            Console.WriteLine(
+                                $"Namn: {reader["FirstName"]} {reader["LastName"]} | " +
+                                $"Personnummer: {reader["PersonalNumber"]} | " +
+                                $"Klass: {reader["ClassName"]}"
+                            );
+                        }
+                    }
+                }
             }
         }
     }

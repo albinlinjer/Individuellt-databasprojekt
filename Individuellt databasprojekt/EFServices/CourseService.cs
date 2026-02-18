@@ -8,27 +8,27 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Individuellt_databasprojekt.EFServices
 {
-        public class CourseService
+    public class CourseService
+    {
+        public static void ShowActiveCourses()
         {
-            private readonly AlmersContext _context;
-
-            public CourseService(AlmersContext context)
+            using (var context = new AlmersContext())
             {
-                _context = context;
-            }
-
-            public void ShowActiveCourses()
-            {
-                var courses = _context.Subjects
+                // Hämtar alla aktiva kurser
+                var courses = context.Subjects
                     .Where(s => s.IsActive)
                     .ToList();
 
                 Console.WriteLine("\n--- Aktiva kurser ---\n");
 
+                // Skriver ut kursnamnen
                 foreach (var c in courses)
                 {
-                    Console.WriteLine($"{c.SubjectName}");
+                    Console.WriteLine(c.SubjectName);
                 }
             }
         }
+    }
 }
+
+

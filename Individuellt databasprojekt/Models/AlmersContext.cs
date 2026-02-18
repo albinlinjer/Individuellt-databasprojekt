@@ -42,7 +42,7 @@ public partial class AlmersContext : DbContext
             entity.ToTable("Class");
 
             entity.Property(e => e.ClassId)
-                .ValueGeneratedNever()
+                .ValueGeneratedOnAdd()
                 .HasColumnName("ClassID");
             entity.Property(e => e.ClassName)
                 .HasMaxLength(10)
@@ -62,7 +62,7 @@ public partial class AlmersContext : DbContext
             entity.ToTable("Department");
 
             entity.Property(e => e.DepartmentId)
-                .ValueGeneratedNever()
+                .ValueGeneratedOnAdd()
                 .HasColumnName("DepartmentID");
             entity.Property(e => e.DepartmentName)
                 .HasMaxLength(50)
@@ -76,7 +76,7 @@ public partial class AlmersContext : DbContext
             entity.ToTable("Grade");
 
             entity.Property(e => e.GradeId)
-                .ValueGeneratedNever()
+                .ValueGeneratedOnAdd()
                 .HasColumnName("GradeID");
             entity.Property(e => e.GradeValue)
                 .HasMaxLength(1)
@@ -109,7 +109,7 @@ public partial class AlmersContext : DbContext
             entity.ToTable("Role");
 
             entity.Property(e => e.RoleId)
-                .ValueGeneratedNever()
+                .ValueGeneratedOnAdd()
                 .HasColumnName("RoleID");
             entity.Property(e => e.RoleName)
                 .HasMaxLength(50)
@@ -121,7 +121,7 @@ public partial class AlmersContext : DbContext
             entity.HasKey(e => e.StaffId).HasName("PK__Staff__96D4AAF7836E2BBC");
 
             entity.Property(e => e.StaffId)
-                .ValueGeneratedNever()
+                .ValueGeneratedOnAdd()
                 .HasColumnName("StaffID");
             entity.Property(e => e.DepartmentId).HasColumnName("DepartmentID");
             entity.Property(e => e.FirstName)
@@ -152,7 +152,7 @@ public partial class AlmersContext : DbContext
             entity.ToTable("Student");
 
             entity.Property(e => e.StudentId)
-                .ValueGeneratedNever()
+                .ValueGeneratedOnAdd()
                 .HasColumnName("StudentID");
             entity.Property(e => e.ClassId).HasColumnName("ClassID");
             entity.Property(e => e.FirstName)
@@ -178,7 +178,7 @@ public partial class AlmersContext : DbContext
             entity.ToTable("Subject");
 
             entity.Property(e => e.SubjectId)
-                .ValueGeneratedNever()
+                .ValueGeneratedOnAdd()
                 .HasColumnName("SubjectID");
             entity.Property(e => e.IsActive).HasDefaultValue(true);
             entity.Property(e => e.SubjectName)

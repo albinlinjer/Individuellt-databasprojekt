@@ -10,20 +10,14 @@ namespace Individuellt_databasprojekt.EFServices
 {
     public class TeacherDepartmentService
     {
-        private readonly AlmersContext _context;
-
-        public TeacherDepartmentService(AlmersContext context)
+        public static void ShowTeachersWithDepartments()
         {
-            _context = context;
-        }
-
-        public void ShowTeachersPerDepartment()
-        {
-            var result = _context.Staff
-                .Include(s => s.Role)
-                .Include(s => s.Department)
-                .Where(s => s.Role.RoleName == "Lärare")
-                .GroupBy(s => s.Department.DepartmentName)
+            using (var context = new AlmersContext())
+            {
+                var teachers = context.Staff
+                .Include(s => s.Department) // Hämtar avdelningen
+                .Where(s => s.Role.RoleName == "Lärare") // Filtrerar på lärare
+                .GroupBy(s => s.Department.DepartmentName) // Grupperar per avdelning
                 .Select(g => new
                 {
                     Department = g.Key,
@@ -31,11 +25,18 @@ namespace Individuellt_databasprojekt.EFServices
                 })
                 .ToList();
 
-            Console.WriteLine("\n--- Lärare per avdelning ---\n");
+                Console.WriteLine("\n--- Lärare per avdelning ---\n");
 
-            foreach (var item in result)
-            {
-                Console.WriteLine($"{item.Department}: {item.Count} lärare");
+                if (!teachers.Any())
+                {
+                    Console.WriteLine("Inga lärare hittades.");
+                    return;
+                }
+
+                foreach (var t in teachers)
+                {
+                    Console.WriteLine($"{t.Department}: {t.Count} lärare");
+                }
             }
         }
     }
